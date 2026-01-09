@@ -1,0 +1,59 @@
+// HolyC Algebra Calculator for TempleOS
+
+F64 ApplyOp(F64 v1, F64 v2, U8 op) {
+  switch (op) {
+    case '+': return v1 + v2;
+    case '-': return v1 - v2;
+    case '*': return v1 * v2;
+    case '/': 
+      if (v2 != 0) return v1 / v2;
+      return 0;
+  }
+  return 0;
+}
+
+I64 Precedence(U8 op) {
+  if (op == '+' || op == '-') return 1;
+  if (op == '*' || op == '/') return 2;
+  return 0;
+}
+
+U0 AlgebraCalc() {
+  U8 *exp = GetStr("Enter Expression: ");
+  U8 *ptr = exp;
+  F64 values[100];
+  U8 ops[100];
+  I64 v_ptr = 0, o_ptr = 0;
+
+  while (*ptr) {
+    if (*ptr == ' ') {
+      ptr++;
+      continue;
+    }
+
+    if (Bt(char_bmp_digit, *ptr)) {
+      values[v_ptr++] = Str2F64(ptr, &ptr);
+    } else {
+      while (o_ptr > 0 && Precedence(ops[o_ptr - 1]) >= Precedence(*ptr)) {
+        F64 v2 = values[--v_ptr];
+        F64 v1 = values[--v_ptr];
+        U8 op = ops[--o_ptr];
+        values[v_ptr++] = ApplyOp(v1, v2, op);
+      }
+      ops[o_ptr++] = *ptr;
+      ptr++;
+    }
+  }
+
+  while (o_ptr > 0) {
+    F64 v2 = values[--v_ptr];
+    F64 v1 = values[--v_ptr];
+    U8 op = ops[--o_ptr];
+    values[v_ptr++] = ApplyOp(v1, v2, op);
+  }
+
+  Print("Result: %8.4f\n", values[0]);
+  Free(exp);
+}
+
+AlgebraCalc; // This line executes the function immediately when included

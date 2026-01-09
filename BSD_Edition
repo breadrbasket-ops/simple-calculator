@@ -1,0 +1,127 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+double calculate(double a, double b, char op) {
+    switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return (b != 0) ? a / b : 0;
+        default: return 0;
+    }
+}
+
+int main() {
+    double num1, num2;
+    char op;
+
+    printf("--- FreeBSD Algebra Calc ---\n");
+    printf("Enter expression (e.g., 10 + 5): ");
+    
+    if (scanf("%lf %c %lf", &num1, &op, &num2) == 3) {
+        double result = calculate(num1, num2, op);
+        printf("Result: %.2f\n", result);
+    } else {
+        printf("Error: Invalid input format.\n");
+    }
+
+    return 0;
+}
+
+# Simple Makefile for FreeBSD
+CC = cc
+CFLAGS = -Wall -Wextra -std=c11
+TARGET = algebra_calc
+SRC = calc.c
+
+all: $(TARGET)
+
+$(TARGET): $(SRC)
+	$(CC) $(CFLAGS) -o $(TARGET) $(SRC)
+
+clean:
+	rm -f $(TARGET)
+
+install:
+	cp $(TARGET) /usr/local/bin/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+// Function to define operator priority
+int precedence(char op) {
+    if (op == '+' || op == '-') return 1;
+    if (op == '*' || op == '/') return 2;
+    return 0;
+}
+
+// Simple math execution
+double apply_op(double a, double b, char op) {
+    switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return b != 0 ? a / b : 0;
+        default: return 0;
+    }
+}
+
+double evaluate(char* exp) {
+    double values[100];
+    char ops[100];
+    int v_top = -1, o_top = -1;
+
+    for (int i = 0; exp[i] != '\0'; i++) {
+        if (isspace(exp[i])) continue;
+
+        // If it's a number, push to value stack
+        if (isdigit(exp[i])) {
+            double val = 0;
+            while (i < strlen(exp) && isdigit(exp[i])) {
+                val = (val * 10) + (exp[i] - '0');
+                i++;
+            }
+            values[++v_top] = val;
+            i--; 
+        } 
+        // If it's an operator
+        else {
+            while (o_top >= 0 && precedence(ops[o_top]) >= precedence(exp[i])) {
+                double val2 = values[v_top--];
+                double val1 = values[v_top--];
+                char op = ops[o_top--];
+                values[++v_top] = apply_op(val1, val2, op);
+            }
+            ops[++o_top] = exp[i];
+        }
+    }
+
+    // Final calculations
+    while (o_top >= 0) {
+        double val2 = values[v_top--];
+        double val1 = values[v_top--];
+        char op = ops[o_top--];
+        values[++v_top] = apply_op(val1, val2, op);
+    }
+    return values[v_top];
+}
+
+int main() {
+    char expression[256];
+    printf("FreeBSD Algebra Engine\nEnter expression: ");
+    fgets(expression, sizeof(expression), stdin);
+    printf("Result: %.2f\n", evaluate(expression));
+    return 0;
+}
+
+CC = clang
+CFLAGS = -Wall -O2
+TARGET = algebra_calc
+
+all:
+	$(CC) $(CFLAGS) calc.c -o $(TARGET)
+
+clean:
+	rm -f $(TARGET)
